@@ -1,0 +1,113 @@
+// Theurgia Library — Standard Soufflé Datalog Relational Checker
+//
+// 1. Agrippa (1533 Cologne) Saturn 3x3, smallest prime 3x3 (177), and Parker Square audit
+// 2. Bounded search (1..50) for the open 3x3 Magic Square of Squares via
+//    interlocking 3-term arithmetic progressions of perfect squares:
+//      a^2 + i^2 = 2e^2,  c^2 + g^2 = 2e^2,  b^2 + h^2 = 2e^2,  d^2 + f^2 = 2e^2
+//
+// Run with Soufflé (https://souffle-lang.github.io/):
+//   souffle -D- experiments/01_agrippa_1533_magic_squares/magic_squares.dl
+
+// ---------------------------------------------------------------------------
+// PART 1: 3x3 Magic Square Relational Invariant Checker
+// ---------------------------------------------------------------------------
+.decl cell3(sq:symbol, r:number, c:number, v:number)
+cell3("saturn_1533", 0, 0, 4). cell3("saturn_1533", 0, 1, 9). cell3("saturn_1533", 0, 2, 2).
+cell3("saturn_1533", 1, 0, 3). cell3("saturn_1533", 1, 1, 5). cell3("saturn_1533", 1, 2, 7).
+cell3("saturn_1533", 2, 0, 8). cell3("saturn_1533", 2, 1, 1). cell3("saturn_1533", 2, 2, 6).
+
+// Smallest strictly-prime 3x3 magic square (constant 177)
+cell3("prime_177", 0, 0, 17).  cell3("prime_177", 0, 1, 89). cell3("prime_177", 0, 2, 71).
+cell3("prime_177", 1, 0, 113). cell3("prime_177", 1, 1, 59). cell3("prime_177", 1, 2, 5).
+cell3("prime_177", 2, 0, 47).  cell3("prime_177", 2, 1, 29). cell3("prime_177", 2, 2, 101).
+
+// Parker Square near-miss (7 of 8 lines = 3051; anti-diagonal & 3 duplicates fail)
+cell3("parker_sq", 0, 0, 841).  cell3("parker_sq", 0, 1, 1).    cell3("parker_sq", 0, 2, 2209).
+cell3("parker_sq", 1, 0, 1681). cell3("parker_sq", 1, 1, 1369). cell3("parker_sq", 1, 2, 1).
+cell3("parker_sq", 2, 0, 529).  cell3("parker_sq", 2, 1, 1681). cell3("parker_sq", 2, 2, 841).
+
+.decl target_const(sq:symbol, s:number)
+target_const("saturn_1533", 15).
+target_const("prime_177", 177).
+target_const("parker_sq", 3051).
+
+.decl line_violation(sq:symbol, kind:symbol, idx:number, actual:number, expected:number)
+.output line_violation
+
+line_violation(sq, "row", r, sum, exp) :-
+    target_const(sq, exp),
+    cell3(sq, r, 0, v0), cell3(sq, r, 1, v1), cell3(sq, r, 2, v2),
+    sum = v0 + v1 + v2, sum != exp.
+
+line_violation(sq, "col", c, sum, exp) :-
+    target_const(sq, exp),
+    cell3(sq, 0, c, v0), cell3(sq, 1, c, v1), cell3(sq, 2, c, v2),
+    sum = v0 + v1 + v2, sum != exp.
+
+line_violation(sq, "main_diag", 0, sum, exp) :-
+    target_const(sq, exp),
+    cell3(sq, 0, 0, v0), cell3(sq, 1, 1, v1), cell3(sq, 2, 2, v2),
+    sum = v0 + v1 + v2, sum != exp.
+
+line_violation(sq, "anti_diag", 0, sum, exp) :-
+    target_const(sq, exp),
+    cell3(sq, 0, 2, v0), cell3(sq, 1, 1, v1), cell3(sq, 2, 0, v2),
+    sum = v0 + v1 + v2, sum != exp.
+
+.decl duplicate_cell(sq:symbol, val:number)
+.output duplicate_cell
+
+duplicate_cell(sq, v) :-
+    cell3(sq, r1, c1, v), cell3(sq, r2, c2, v), r1 != r2.
+duplicate_cell(sq, v) :-
+    cell3(sq, r1, c1, v), cell3(sq, r1, c2, v), c1 != c2.
+
+.decl square_verified(sq:symbol, magic_const:number)
+.output square_verified
+
+square_verified(sq, exp) :-
+    target_const(sq, exp),
+    !line_violation(sq, _, _, _, _),
+    !duplicate_cell(sq, _).
+
+// ---------------------------------------------------------------------------
+// PART 2: Open Problem — 3x3 Magic Square of Squares (Bounded Domain 1..50)
+// ---------------------------------------------------------------------------
+.decl dom(n:number)
+dom(1).
+dom(n + 1) :- dom(n), n < 50.
+
+.decl is_sq(root:number, sq:number)
+is_sq(n, n * n) :- dom(n).
+
+// 3-term arithmetic progression of distinct positive squares: lo^2 < mid^2 < hi^2
+.decl sq_ap3(mid:number, step:number, lo:number, hi:number)
+.output sq_ap3
+
+sq_ap3(m, d, lo, hi) :-
+    is_sq(m, ms), is_sq(lo, los), lo < m,
+    d = ms - los,
+    his = ms + d,
+    is_sq(hi, his).
+
+.decl magic_square_of_squares(e:number, da:number, db:number)
+.output magic_square_of_squares
+
+magic_square_of_squares(e, da, db) :-
+    sq_ap3(e, da, _, _),
+    sq_ap3(e, db, _, _),
+    da < db,
+    d_sum = da + db,
+    d_diff = db - da,
+    d_diff != da,
+    sq_ap3(e, d_sum, _, _),
+    sq_ap3(e, d_diff, _, _).
+
+// Near-miss hourglass centers admitting >= 2 distinct 3-term APs of squares
+.decl hourglass_of_squares(e:number, da:number, db:number)
+.output hourglass_of_squares
+
+hourglass_of_squares(e, da, db) :-
+    sq_ap3(e, da, _, _),
+    sq_ap3(e, db, _, _),
+    da < db.

@@ -1,6 +1,7 @@
 # Experiment 01 — Agrippa's 1533 Planetary Magic Squares (Cologne First Edition)
 
 - **Lean 4 Proof:** [`AgrippaMagicSquares.lean`](./AgrippaMagicSquares.lean) (0 errors, 0 `sorry`s, zero dependencies)
+- **Soufflé Datalog Checker:** [`magic_squares.dl`](./magic_squares.dl) (standard open-source Datalog: `souffle -D- magic_squares.dl`)
 - **Primary Witness:** Heinrich Cornelius Agrippa, *De Occulta Philosophia* (Cologne, 1533), Book II, Ch. XXII, leaves `n162`–`n166` (fol. CLIII, *Tabula Lunae*)
 
 ## Key Findings
