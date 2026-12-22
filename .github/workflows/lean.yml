@@ -1,0 +1,21 @@
+name: Verify Lean 4 Proofs
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan & Lean 4
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain leanprover/lean4:stable
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: Verify all experiments/**/*.lean (0 sorry)
+        run: |
+          for f in $(find experiments -name "*.lean" | sort); do
+            echo "=== Verifying $f ==="
+            lean "$f"
+            if grep -Eq '\bsorry\b' "$f"; then
+              echo "FAIL: sorry found in $f"
+              exit 1
+            fi
+          done
